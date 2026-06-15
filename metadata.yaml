@@ -1,0 +1,8 @@
+name: astrbot_plugin_siliconflow_tts
+display_name: 硅基流动CosyVoice TTS
+desc: 通过硅基流动 CosyVoice2 API 实现高质量文本转语音，支持多种预置音色和声音克隆。在群聊/私聊中直接发送语音消息。
+version: v1.0.0
+author: hbestm
+repo: https://github.com/hbestm/astrbot_plugin_siliconflow_tts
+astrbot_version: ">=4.25.0"
+support_platforms: []

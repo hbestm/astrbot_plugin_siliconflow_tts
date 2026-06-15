@@ -1,0 +1,102 @@
+{
+  "provider_settings": {
+    "type": "object",
+    "description": "API 配置",
+    "hint": "硅基流动 API 连接参数",
+    "items": {
+      "api_key": {
+        "type": "string",
+        "description": "硅基流动 API Key",
+        "hint": "必填，从 https://cloud.siliconflow.cn/me/account/ak 获取"
+      },
+      "base_url": {
+        "type": "string",
+        "description": "API 端点",
+        "hint": "默认 https://api.siliconflow.cn/v1",
+        "default": "https://api.siliconflow.cn/v1"
+      },
+      "model": {
+        "type": "string",
+        "description": "TTS 模型",
+        "hint": "支持的模型: FunAudioLLM/CosyVoice2-0.5B (推荐)",
+        "default": "FunAudioLLM/CosyVoice2-0.5B"
+      }
+    }
+  },
+  "tts_settings": {
+    "type": "object",
+    "description": "语音设置",
+    "hint": "TTS 输出参数",
+    "items": {
+      "voice": {
+        "type": "string",
+        "description": "预置音色",
+        "hint": "可选: alex, anna, bella, benjamin, charles, claire, david, diana",
+        "default": "anna"
+      },
+      "response_format": {
+        "type": "string",
+        "description": "输出音频格式",
+        "hint": "可选: mp3, opus, wav, pcm",
+        "default": "mp3"
+      },
+      "speed": {
+        "type": "float",
+        "description": "语速 (0.25~4.0)",
+        "hint": "1.0 为正常语速",
+        "default": 1.0,
+        "slider": {
+          "min": 0.25,
+          "max": 4.0,
+          "step": 0.25
+        }
+      },
+      "gain": {
+        "type": "float",
+        "description": "音量增益 (-10~10)",
+        "hint": "0 为原始音量",
+        "default": 0,
+        "slider": {
+          "min": -10,
+          "max": 10,
+          "step": 1
+        }
+      },
+      "max_text_length": {
+        "type": "int",
+        "description": "单次最大文本长度",
+        "hint": "超长文本会自动分段",
+        "default": 500,
+        "slider": {
+          "min": 50,
+          "max": 2000,
+          "step": 50
+        }
+      }
+    }
+  },
+  "trigger_settings": {
+    "type": "object",
+    "description": "触发设置",
+    "hint": "控制 TTS 的触发方式",
+    "items": {
+      "auto_tts_on_at_reply": {
+        "type": "bool",
+        "description": "@回复自动转语音",
+        "hint": "开启后，AI 对用户的回复将自动转为语音发送",
+        "default": false
+      },
+      "auto_tts_max_length": {
+        "type": "int",
+        "description": "自动TTS最大长度",
+        "hint": "超过此长度的回复不自动转语音，避免生成过长音频",
+        "default": 200,
+        "slider": {
+          "min": 50,
+          "max": 1000,
+          "step": 50
+        }
+      }
+    }
+  }
+}
