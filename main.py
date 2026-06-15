@@ -10,12 +10,11 @@ AstrBot 插件：硅基流动 CosyVoice TTS
 - 声音克隆（通过上传参考音频）
 """
 
+import asyncio
 import base64
-import io
-import json
 import os
+import re
 import tempfile
-import time
 from pathlib import Path
 from typing import List, Optional
 
@@ -28,6 +27,7 @@ from astrbot.api.message_components import (
     Record,
     Reply,
 )
+from astrbot.api.provider import LLMResponse
 from astrbot.api.star import Context, Star
 
 PLUGIN_NAME = "astrbot_plugin_siliconflow_tts"
@@ -191,7 +191,6 @@ class SiliconFlowTTSPlugin(Star):
 
         segments = []
         # 按句号、问号、感叹号、换行符分段
-        import re
         sentences = re.split(r"(?<=[。！？\n!?])", text)
         current = ""
         for sentence in sentences:
@@ -227,8 +226,24 @@ class SiliconFlowTTSPlugin(Star):
                 )
                 return
 
-        await event.send(MessageChain().message("🔄 正在生成语音..."))
-        await self._send_tts_message(event, text)
+        segments = await self._split_long_text(text)
+        if len(segments) > 1:
+            await event.send(
+                MessageChain().message(f"🔄 文本较长，将分段生成 {len(segments)} 段语音...")
+            )
+        else:
+            await event.send(MessageChain().message("🔄 正在生成语音..."))
+
+        for i, segment in enumerate(segments):
+            ok = await self._send_tts_message(event, segment)
+            if not ok:
+                await event.send(
+                    MessageChain().message(f"⚠️ 第 {i+1} 段语音生成失败")
+                )
+                break
+            # 多段之间稍等避免消息频率限制
+            if len(segments) > 1:
+                await asyncio.sleep(0.5)
 
     @filter.command("tts_voice")
     async def tts_voice_command(self, event: AstrMessageEvent):
@@ -333,7 +348,7 @@ class SiliconFlowTTSPlugin(Star):
             components = event.get_message().chain
             for comp in components:
                 if isinstance(comp, Reply):
-                    return comp.text if hasattr(comp, "text") else None
+                    return comp.message_str or None
         except Exception:
             pass
         return None
@@ -385,17 +400,16 @@ class SiliconFlowTTSPlugin(Star):
 
     # ─── 装饰器处理（监听 AI 回复） ──────────────────────────
 
-    @filter.on_decorator()
-    async def on_llm_response(self, event: AstrMessageEvent):
+    @filter.on_llm_response()
+    async def on_llm_response(self, event: AstrMessageEvent, response: LLMResponse):
         """监听 LLM 回复，满足条件时自动转语音"""
         if not self.auto_tts_on_at_reply:
             return
 
-        # 检查是否是被 @ 触发的回复
-        if not event.is_at_or_reply():
+        # 从 LLMResponse 中提取回复文本
+        if not response.result_chain:
             return
-
-        text = event.get_message_str()
+        text = response.result_chain.get_plain_text()
         if not text or len(text) > self.auto_tts_max_length:
             return
 
